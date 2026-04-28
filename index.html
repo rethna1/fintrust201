@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FinTrust Smart SIP Crash Tool PRO</title>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+body{
+  font-family: Arial;
+  background:#f4f6f9;
+  padding:15px;
+  margin:0;
+}
+
+h2{text-align:center;}
+
+.card{
+  background:#fff;
+  padding:15px;
+  border-radius:8px;
+  margin-bottom:15px;
+  box-shadow:0 2px 6px rgba(0,0,0,0.1);
+}
+
+label{
+  font-weight:bold;
+  display:block;
+  margin-top:10px;
+}
+
+input{
+  width:100%;
+  height:48px;
+  padding:10px;
+  margin-top:5px;
+  border-radius:8px;
+  border:2px solid #ccc;
+  font-size:16px;
+  box-sizing:border-box;
+}
+
+input:focus{
+  border-color:#0aa06e;
+  outline:none;
+}
+
+button{
+  width:100%;
+  padding:12px;
+  margin-top:10px;
+  border:none;
+  border-radius:6px;
+  font-weight:bold;
+}
+
+.calc{background:#0a7cff;color:#fff;}
+.share{background:#25D366;color:#fff;}
+
+.result{
+  background:#eef5ff;
+  padding:15px;
+  border-radius:8px;
+  line-height:1.6;
+}
+
+.table-wrap{
+  overflow-x:auto;
+  margin-top:15px;
+}
+
+table{
+  min-width:1400px;
+  border-collapse:collapse;
+  background:#fff;
+}
+
+th,td{
+  border:1px solid #ddd;
+  padding:8px;
+  text-align:center;
+  font-size:13px;
+}
+
+th{
+  background:#0a7cff;
+  color:#fff;
+}
+
+.crash{background:#ffe5e5;}
+.best{background:#d4ffd4;}
+</style>
+</head>
+
+<body>
+
+<h2>🔥 Smart SIP Crash Strategy PRO</h2>
+
+<div class="card">
+
+<label>Monthly SIP (₹)</label>
+<input type="number" id="sip" value="10000">
+
+<label>Extra SIP During Crash (₹)</label>
+<input type="number" id="extra" value="10000">
+
+<label>Total Years</label>
+<input type="number" id="years" value="10">
+
+<label>Crash Year</label>
+<input type="number" id="crashYear" value="5">
+
+<label>Crash Duration (Months)</label>
+<input type="number" id="crashMonths" value="12">
+
+<button class="calc" onclick="calculate()">Calculate</button>
+<button class="share" onclick="share()">Share WhatsApp</button>
+
+</div>
+
+<div class="result" id="result"></div>
+
+<canvas id="chart"></canvas>
+
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>Month</th>
+<th>NAV</th>
+
+<th>Units (Normal)</th>
+<th>Total Units (Normal)</th>
+
+<th>Units (Smart)</th>
+<th>Total Units (Smart)</th>
+
+<th>Normal Value</th>
+<th>Smart Value</th>
+
+<th>Extra SIP</th>
+<th>Extra Profit</th>
+</tr>
+</thead>
+<tbody id="table"></tbody>
+</table>
+</div>
+
+<script>
+
+let chart, summaryText="";
+
+function format(n){
+  return "₹ " + Math.round(n).toLocaleString("en-IN");
+}
+
+function calculate(){
+
+let sip = +document.getElementById("sip").value;
+let extra = +document.getElementById("extra").value;
+let years = +document.getElementById("years").value;
+let crashYear = +document.getElementById("crashYear").value;
+let crashMonths = +document.getElementById("crashMonths").value;
+
+let totalMonths = years*12;
+let crashStart = (crashYear-1)*12+1;
+let crashEnd = crashStart+crashMonths-1;
+
+let nav = 100;
+let normalUnits=0, smartUnits=0;
+
+let lowestNAV=999999, bestMonth=0;
+
+let navArr=[], normalArr=[], smartArr=[];
+let tableHTML="";
+
+for(let m=1;m<=totalMonths;m++){
+
+  let isCrash=(m>=crashStart && m<=crashEnd);
+
+  if(isCrash){ nav*=0.95; }
+  else{ nav*=1.015; }
+
+  if(nav<lowestNAV){
+    lowestNAV=nav;
+    bestMonth=m;
+  }
+
+  let normalBuy=sip/nav;
+  normalUnits+=normalBuy;
+
+  let smartBuy, extraAdded=0;
+
+  if(isCrash){
+    smartBuy=(sip+extra)/nav;
+    extraAdded=extra;
+  }else{
+    smartBuy=sip/nav;
+  }
+
+  smartUnits+=smartBuy;
+
+  let normalValue = normalUnits * nav;
+  let smartValue = smartUnits * nav;
+
+  let diff = smartValue - normalValue;
+
+  navArr.push(nav);
+  normalArr.push(normalUnits);
+  smartArr.push(smartUnits);
+
+  let rowClass="";
+  if(m===bestMonth) rowClass="best";
+  else if(isCrash) rowClass="crash";
+
+  tableHTML+=`
+  <tr class="${rowClass}">
+  <td>${m}${m===bestMonth?" ⭐ BEST BUY":""}</td>
+  <td>${nav.toFixed(2)}</td>
+
+  <td>${normalBuy.toFixed(2)}</td>
+  <td>${normalUnits.toFixed(2)}</td>
+
+  <td style="color:#0a7cff;font-weight:bold;">${smartBuy.toFixed(2)}</td>
+  <td>${smartUnits.toFixed(2)}</td>
+
+  <td>${format(normalValue)}</td>
+  <td>${format(smartValue)}</td>
+
+  <td>${extraAdded?"₹ "+extraAdded:"-"}</td>
+  <td style="color:green;">${format(diff)}</td>
+  </tr>`;
+}
+
+document.getElementById("table").innerHTML=tableHTML;
+
+let finalNormal=normalUnits*nav;
+let finalSmart=smartUnits*nav;
+
+let extraProfit=finalSmart-finalNormal;
+let totalExtra=extra*crashMonths;
+
+let unitsAdv=((smartUnits-normalUnits)/normalUnits)*100;
+
+/* RESULT */
+
+document.getElementById("result").innerHTML=
+
+"<b>💰 Extra Investment</b><br>"+format(totalExtra)+"<br><br>"+
+
+"<b>📊 Normal Value</b><br>"+format(finalNormal)+"<br><br>"+
+
+"<b>🚀 Smart Value</b><br>"+format(finalSmart)+"<br><br>"+
+
+"<b style='color:green;'>🔥 Extra Profit</b><br>"+format(extraProfit)+"<br><br>"+
+
+"<b>📈 Units Advantage</b><br>"+unitsAdv.toFixed(2)+"% more units<br><br>"+
+
+"<b>🎯 KEY MESSAGE</b><br>"+
+"🔴 Crash = Opportunity<br>"+
+"⭐ Best month marked above<br>"+
+"📈 More units → More wealth";
+
+/* GRAPH */
+
+if(chart) chart.destroy();
+
+chart=new Chart(document.getElementById("chart"),{
+type:"line",
+data:{
+labels:navArr.map((_,i)=>i+1),
+datasets:[
+{label:"NAV",data:navArr},
+{label:"Normal Units",data:normalArr},
+{label:"Smart Units",data:smartArr}
+]
+}
+});
+
+/* WHATSAPP */
+
+summaryText=
+"Smart SIP PRO Strategy\n\n"+
+"Monthly SIP: "+sip+"\n"+
+"Extra SIP: "+extra+"\n\n"+
+"Normal Value: "+Math.round(finalNormal)+"\n"+
+"Smart Value: "+Math.round(finalSmart)+"\n\n"+
+"Extra Profit: "+Math.round(extraProfit)+"\n"+
+"Units Advantage: "+unitsAdv.toFixed(2)+"%\n\n"+
+"Best Month: "+bestMonth+"\n\n"+
+"FinTrust\n8590858767";
+
+}
+
+function share(){
+if(!summaryText){alert("Calculate first");return;}
+window.open("https://wa.me/?text="+encodeURIComponent(summaryText));
+}
+
+</script>
+
+<!-- BACK BUTTON - LEFT ARROW (Same style as scroll top) -->
+<style>
+#backBtn {
+  position: fixed;
+  left: 20px;
+  bottom: 25px;
+  width: 55px;
+  height: 55px;
+  background-color: #f2f2f2;  /* off-white */
+  border: none;
+  border-radius: 50%;
+  cursor: pointer;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.25);
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.3s ease;
+}
+
+#backBtn svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: #000000;      /* BLACK arrow */
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Hover effect */
+#backBtn:hover {
+  background-color: #e6e6e6;
+  box-shadow: 0 6px 15px rgba(0,0,0,0.3);
+}
+</style>
+
+<a href="https://rethna1.github.io/fintrust199/" id="backBtn" title="Back">
+  <svg viewBox="0 0 24 24">
+    <!-- LEFT POINTING ARROW (same style as scroll button) -->
+    <path d="M15 6l-6 6 6 6" />
+  </svg>
+</a>
+
+</body>
+</html>
